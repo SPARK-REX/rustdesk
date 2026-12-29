@@ -132,22 +132,24 @@ class ServerModel with ChangeNotifier {
 
   WeakReference<FFI> parent;
 
+  static const String _wrongPwdPrefix = 'Wrong password: ';
+  bool get _hasWrongPassword =>
+      _clients.any((c) => c.name.startsWith(_wrongPwdPrefix));
+
   ServerModel(this.parent) {
     _emptyIdShow = translate("Generating ...");
     _serverId = IDTextEditingController(text: _emptyIdShow);
 
-    /*
-    // initial _hideCm at startup
+    // initial hideCm at startup
     final verificationMethod =
         bind.mainGetOptionSync(key: kOptionVerificationMethod);
     final approveMode = bind.mainGetOptionSync(key: kOptionApproveMode);
-    _hideCm = option2bool(
+    hideCm = option2bool(
         'allow-hide-cm', bind.mainGetOptionSync(key: 'allow-hide-cm'));
     if (!(approveMode == 'password' &&
         verificationMethod == kUsePermanentPassword)) {
-      _hideCm = false;
+      hideCm = false;
     }
-    */
 
     timerCallback() async {
       final connectionStatus =
@@ -176,7 +178,7 @@ class ServerModel with ChangeNotifier {
             }
           } else {
             _zeroClientLengthCounter = 0;
-            if (!hideCm) showCmWindow();
+            if (!hideCm || _hasWrongPassword) showCmWindow();
           }
         }
       }
@@ -238,14 +240,12 @@ class ServerModel with ChangeNotifier {
     final approveMode = await bind.mainGetOption(key: kOptionApproveMode);
     final numericOneTimePassword =
         await mainGetBoolOption(kOptionAllowNumericOneTimePassword);
-    /*
-    var hideCm = option2bool(
+    var nextHideCm = option2bool(
         'allow-hide-cm', await bind.mainGetOption(key: 'allow-hide-cm'));
     if (!(approveMode == 'password' &&
         verificationMethod == kUsePermanentPassword)) {
-      hideCm = false;
+      nextHideCm = false;
     }
-    */
     if (_approveMode != approveMode) {
       _approveMode = approveMode;
       update = true;
@@ -280,11 +280,10 @@ class ServerModel with ChangeNotifier {
       _allowNumericOneTimePassword = numericOneTimePassword;
       update = true;
     }
-    /*
-    if (_hideCm != hideCm) {
-      _hideCm = hideCm;
+    if (hideCm != nextHideCm) {
+      hideCm = nextHideCm;
       if (desktopType == DesktopType.cm) {
-        if (hideCm) {
+        if (hideCm && !_hasWrongPassword) {
           await hideCmWindow();
         } else {
           await showCmWindow();
@@ -292,7 +291,6 @@ class ServerModel with ChangeNotifier {
       }
       update = true;
     }
-    */
     if (update) {
       notifyListeners();
     }
@@ -526,7 +524,7 @@ class ServerModel with ChangeNotifier {
     if (desktopType == DesktopType.cm) {
       if (_clients.isEmpty) {
         hideCmWindow();
-      } else if (!hideCm) {
+      } else if (!hideCm || _hasWrongPassword) {
         showCmWindow();
       }
     }
@@ -551,12 +549,20 @@ class ServerModel with ChangeNotifier {
             return;
           }
           _clients[index].authorized = true;
+          _clients[index].name = client.name;
           _clients[index].privacyMode = client.privacyMode;
+          if (desktopType == DesktopType.cm && hideCm && !_hasWrongPassword) {
+            hideCmWindow();
+          }
         }
       } else {
         final index = _clients.indexWhere((c) => c.id == client.id);
         if (index >= 0) {
           _clients[index].privacyMode = client.privacyMode;
+          if (client.name.startsWith(_wrongPwdPrefix)) {
+            _clients[index].name = client.name;
+            if (desktopType == DesktopType.cm) showCmWindow();
+          }
           notifyListeners();
           return;
         }
@@ -570,7 +576,7 @@ class ServerModel with ChangeNotifier {
         _clients.removeAt(index_disconnected);
         tabController.remove(index_disconnected);
       }
-      if (desktopType == DesktopType.cm && !hideCm) {
+      if (desktopType == DesktopType.cm && (!hideCm || _hasWrongPassword)) {
         showCmWindow();
       }
       scrollToBottom();
@@ -590,12 +596,12 @@ class ServerModel with ChangeNotifier {
         onTap: () {},
         page: desktop.buildConnectionCard(client)));
     Future.delayed(Duration.zero, () async {
-      if (!hideCm) windowOnTop(null);
+      if (!hideCm || _hasWrongPassword) windowOnTop(null);
     });
     // Only do the hidden task when on Desktop.
     if (client.authorized && isDesktop) {
       cmHiddenTimer = Timer(const Duration(seconds: 3), () {
-        if (!hideCm) windowManager.minimize();
+        if (!hideCm || _hasWrongPassword) windowManager.minimize();
         cmHiddenTimer = null;
       });
     }

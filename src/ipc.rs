@@ -1046,7 +1046,7 @@ async fn handle(data: Data, stream: &mut Connection) {
                         None
                     };
                 } else if name == "hide_cm" {
-                    value = Some("true".to_string());
+                    value = Some((Config::get_option("allow-hide-cm") == "Y").to_string());
                 } else if name == "voice-call-input" {
                     value = crate::audio_service::get_voice_call_input_device();
                 } else if name == "unlock-pin" {
