@@ -550,6 +550,12 @@ class InputService : AccessibilityService() {
             }
             return true
         }
+        if (event.keyCode == KeyEventAndroid.KEYCODE_SLEEP) {
+            if (event.action == KeyEventAndroid.ACTION_DOWN && Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+                performGlobalAction(GLOBAL_ACTION_LOCK_SCREEN)
+            }
+            return true
+        }
         return false
     }
 

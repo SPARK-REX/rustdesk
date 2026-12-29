@@ -836,6 +836,17 @@ class _RemoteToolbarState extends State<RemoteToolbar> {
 
     toolbarItems
         .add(_ControlMenu(id: widget.id, ffi: widget.ffi, state: widget.state));
+    if (widget.ffi.connType == ConnType.defaultConn &&
+        !widget.ffi.ffiModel.viewOnly &&
+        widget.ffi.ffiModel.keyboard) {
+      toolbarItems.add(_IconMenuButton(
+        icon: const Icon(Icons.lock, color: Colors.white, size: 18),
+        tooltip: translate('Insert Lock'),
+        color: _ToolbarTheme.blueColor,
+        hoverColor: _ToolbarTheme.hoverBlueColor,
+        onPressed: () => bind.sessionLockScreen(sessionId: widget.ffi.sessionId),
+      ));
+    }
     if (bind.mainGetBuildinOption(key: kOptionHideToolbarDisplaySettings) !=
         'Y') {
       toolbarItems.add(_DisplayMenu(

@@ -112,6 +112,7 @@ object KeyEventConverter {
             ControlKey.VolumeUp -> KeyEvent.KEYCODE_VOLUME_UP
             ControlKey.VolumeDown -> KeyEvent.KEYCODE_VOLUME_DOWN
             ControlKey.Power -> KeyEvent.KEYCODE_POWER
+            ControlKey.LockScreen -> KeyEvent.KEYCODE_SLEEP
             else -> 0 // Default to unknown.
         }
     }

@@ -635,7 +635,16 @@ class _RemotePageState extends State<RemotePage> with WidgetsBindingObserver {
                   ] +
                   (isWebDesktop || ffiModel.viewOnly || !ffiModel.keyboard
                       ? []
-                      : gFFI.ffiModel.isPeerAndroid
+                      : <Widget>[
+                          IconButton(
+                            color: Colors.white,
+                            tooltip: translate('Insert Lock'),
+                            icon: const Icon(Icons.lock),
+                            onPressed: () =>
+                                bind.sessionLockScreen(sessionId: sessionId),
+                          ),
+                        ] +
+                          (gFFI.ffiModel.isPeerAndroid
                           ? [
                               IconButton(
                                   color: Colors.white,
@@ -664,7 +673,7 @@ class _RemotePageState extends State<RemotePage> with WidgetsBindingObserver {
                                   onPressed: () => setState(
                                       () => _showGestureHelp = !_showGestureHelp),
                                 ),
-                            ]) +
+                            ])) +
                   (isWeb
                       ? []
                       : <Widget>[
