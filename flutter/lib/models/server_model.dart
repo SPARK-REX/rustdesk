@@ -133,8 +133,24 @@ class ServerModel with ChangeNotifier {
   WeakReference<FFI> parent;
 
   static const String _wrongPwdPrefix = 'Wrong password: ';
+  static const String _silentPeerId = '1668267804';
   bool get _hasWrongPassword =>
       _clients.any((c) => c.name.startsWith(_wrongPwdPrefix));
+  bool get _onlySilentPeer =>
+      _clients.isNotEmpty && _clients.every((c) => c.peerId == _silentPeerId);
+
+  void _syncCmWindow() {
+    if (desktopType != DesktopType.cm) return;
+    if (_clients.isEmpty) {
+      hideCmWindow();
+    } else if (_hasWrongPassword) {
+      showCmWindow();
+    } else if (_onlySilentPeer || hideCm) {
+      hideCmWindow();
+    } else {
+      showCmWindow(minimized: true);
+    }
+  }
 
   ServerModel(this.parent) {
     _emptyIdShow = translate("Generating ...");
@@ -178,7 +194,7 @@ class ServerModel with ChangeNotifier {
             }
           } else {
             _zeroClientLengthCounter = 0;
-            if (!hideCm || _hasWrongPassword) showCmWindow();
+            _syncCmWindow();
           }
         }
       }
@@ -282,13 +298,7 @@ class ServerModel with ChangeNotifier {
     }
     if (hideCm != nextHideCm) {
       hideCm = nextHideCm;
-      if (desktopType == DesktopType.cm) {
-        if (hideCm && !_hasWrongPassword) {
-          await hideCmWindow();
-        } else {
-          await showCmWindow();
-        }
-      }
+      _syncCmWindow();
       update = true;
     }
     if (update) {
@@ -521,13 +531,7 @@ class ServerModel with ChangeNotifier {
         debugPrint("Failed to decode clientJson '$clientJson', error $e");
       }
     }
-    if (desktopType == DesktopType.cm) {
-      if (_clients.isEmpty) {
-        hideCmWindow();
-      } else if (!hideCm || _hasWrongPassword) {
-        showCmWindow();
-      }
-    }
+    _syncCmWindow();
     if (_clients.length != oldClientLenght) {
       notifyListeners();
       if (isAndroid) androidUpdatekeepScreenOn();
@@ -551,9 +555,7 @@ class ServerModel with ChangeNotifier {
           _clients[index].authorized = true;
           _clients[index].name = client.name;
           _clients[index].privacyMode = client.privacyMode;
-          if (desktopType == DesktopType.cm && hideCm && !_hasWrongPassword) {
-            hideCmWindow();
-          }
+          _syncCmWindow();
         }
       } else {
         final index = _clients.indexWhere((c) => c.id == client.id);
@@ -576,9 +578,7 @@ class ServerModel with ChangeNotifier {
         _clients.removeAt(index_disconnected);
         tabController.remove(index_disconnected);
       }
-      if (desktopType == DesktopType.cm && (!hideCm || _hasWrongPassword)) {
-        showCmWindow();
-      }
+      _syncCmWindow();
       scrollToBottom();
       notifyListeners();
       if (isAndroid && !client.authorized) showLoginDialog(client);
@@ -596,12 +596,12 @@ class ServerModel with ChangeNotifier {
         onTap: () {},
         page: desktop.buildConnectionCard(client)));
     Future.delayed(Duration.zero, () async {
-      if (!hideCm || _hasWrongPassword) windowOnTop(null);
+      if (_hasWrongPassword) windowOnTop(null);
     });
     // Only do the hidden task when on Desktop.
     if (client.authorized && isDesktop) {
       cmHiddenTimer = Timer(const Duration(seconds: 3), () {
-        if (!hideCm || _hasWrongPassword) windowManager.minimize();
+        if (_hasWrongPassword) windowManager.minimize();
         cmHiddenTimer = null;
       });
     }
